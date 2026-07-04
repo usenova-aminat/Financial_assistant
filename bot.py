@@ -14,8 +14,9 @@ import logging
 import os
 import re
 from datetime import datetime
+from urllib.parse import urlparse
 
-import psycopg2
+import pg8000.dbapi as pg8000
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import (
@@ -56,11 +57,27 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
-def db():
+def _connection_params():
     if DATABASE_URL:
-        conn = psycopg2.connect(DATABASE_URL)
-    else:
-        conn = psycopg2.connect(**DB_CONFIG)
+        parsed = urlparse(DATABASE_URL)
+        return {
+            "user": parsed.username,
+            "password": parsed.password,
+            "host": parsed.hostname,
+            "port": parsed.port or 5432,
+            "database": parsed.path.lstrip("/"),
+        }
+    return {
+        "user": DB_CONFIG["user"],
+        "password": DB_CONFIG["password"],
+        "host": DB_CONFIG["host"],
+        "port": int(DB_CONFIG["port"]),
+        "database": DB_CONFIG["dbname"],
+    }
+
+
+def db():
+    conn = pg8000.connect(**_connection_params())
     conn.autocommit = True
     cur = conn.cursor()
     cur.execute(
