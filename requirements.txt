@@ -1,2 +1,2 @@
-python-telegram-bot==21.4
+python-telegram-bot[job-queue]==21.4
 pg8000==1.31.2
